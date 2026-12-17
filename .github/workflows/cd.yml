@@ -1,0 +1,168 @@
+name: Continuous Delivery Pipeline
+
+# Trigger condition: Launched manually via GitHub Actions UI for live classroom demo
+on:
+  workflow_dispatch:
+    inputs:
+      demo_duration:
+        description: 'Demo Keep-Alive Duration in Minutes (0 = finish immediately)'
+        required: false
+        default: '15'
+        type: choice
+        options: ['15', '30', '60', '5', '0']
+      enable_terminal:
+        description: 'Enable Interactive Runner Bash Terminal (Browser Web Terminal via ttyd)'
+        required: false
+        default: true
+        type: boolean
+
+# Minimal required GitHub token permissions for building container images and publishing GitHub Pages
+permissions:
+  contents: read
+  packages: write
+  pages: write
+  id-token: write
+
+# Prevent simultaneous pipeline runs by queuing concurrent executions
+concurrency:
+  group: "cd-pipeline"
+  cancel-in-progress: false
+
+jobs:
+  # =========================================================================
+  # SINGLE-RUNNER EDUCATIONAL CI/CD PIPELINE & LIVE CLASSROOM DEMO
+  # Executes Stage 0 through Stage 5 sequentially on one single runner VM.
+  # =========================================================================
+  educational-cd-pipeline:
+    name: "Educational CI/CD Pipeline (Stage 0 to Stage 5)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+    steps:
+      # =====================================================================
+      # PIPELINE INITIALIZATION & STAGE 0
+      # STAGE 0: Static Web Application Deployment (GitHub Pages CDN)
+      # Meaning: Demonstrates fundamental CD by compiling frontend static assets
+      # (HTML/CSS/JS) and publishing them directly to a global Content Delivery Network.
+      # =====================================================================
+
+      # Step 1: Clone the repository source code onto the GitHub runner VM
+      - name: "Stage 0 - Step 1: Checkout Source Code"
+        uses: actions/checkout@v4
+
+      # Step 2: Convert repository name to lowercase (Docker image tag names must be lowercase according to OCI specs)
+      - name: "Stage 0 - Step 2: Lowercase Repository Name"
+        id: repo
+        run: echo "repo=${GITHUB_REPOSITORY,,}" >> $GITHUB_OUTPUT
+
+      # Step 3: Package the public static HTML/CSS/JS files into an artifact for GitHub Pages
+      - name: "Stage 0 - Step 3: Package Web App for GitHub Pages"
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      # Step 4: Publish the packaged static web app directly onto GitHub Pages CDN
+      - name: "Stage 0 - Step 4: Deploy Web App to GitHub Pages CDN"
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      # =====================================================================
+      # STAGE 1: Standalone Docker Containerization & Execution (Port 3000)
+      # Meaning: Demonstrates containerization by building an image from Dockerfile,
+      # pushing it to GitHub Container Registry (ghcr.io), and running a standalone container.
+      # =====================================================================
+
+      # Step 5: Authenticate with GitHub Container Registry (ghcr.io) using built-in GITHUB_TOKEN secret
+      - name: "Stage 1 - Step 5: Log in to GitHub Container Registry"
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/cd-helper.sh docker-login
+
+      # Step 6: Build the application container image locally from ./Dockerfile
+      - name: "Stage 1 - Step 6: Build Docker Image"
+        env:
+          REPO: ${{ steps.repo.outputs.repo }}
+        run: bash scripts/cd-helper.sh docker-build
+
+      # Step 7: Push the built application container image to ghcr.io
+      - name: "Stage 1 - Step 7: Push Docker Image to GHCR"
+        env:
+          REPO: ${{ steps.repo.outputs.repo }}
+        run: bash scripts/cd-helper.sh docker-push
+
+      # Step 8: Start the standalone Docker container locally on port 3000 and run curl health check
+      - name: "Stage 1 - Step 8: Launch Standalone Docker Container (Port 3000)"
+        env:
+          REPO: ${{ steps.repo.outputs.repo }}
+        run: bash scripts/cd-helper.sh docker-run
+
+      # =====================================================================
+      # STAGE 2: Docker Container Telemetry & Visualization Dashboard (Port 9000)
+      # Meaning: Demonstrates single-container observability and container metrics
+      # (CPU, RAM, Processes, Logs) using Portainer open-source Docker management UI.
+      # =====================================================================
+
+      # Step 9: Launch Portainer open-source Docker management & container metrics web dashboard
+      - name: "Stage 2 - Step 9: Deploy Portainer Docker Visualization Dashboard (Port 9000)"
+        run: bash scripts/cd-helper.sh portainer-up
+
+      # =====================================================================
+      # STAGE 3: Kubernetes Cluster & Microservice Deployment (Port 8080)
+      # Meaning: Demonstrates container orchestration by provisioning an ephemeral KinD 
+      # (Kubernetes-in-Docker) cluster and applying declarative YAML manifests 
+      # (Namespace, Deployment, Service) for load-balanced microservices.
+      # =====================================================================
+
+      # Step 10: Spin up a local ephemeral Kubernetes-in-Docker (KinD) cluster named 'ci-cd-demo-cluster'
+      - name: "Stage 3 - Step 10: Create Ephemeral KinD Kubernetes Cluster"
+        uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: ci-cd-demo-cluster
+          wait: 120s
+
+      # Step 11: Import Docker image into KinD cluster nodes and apply declarative YAML manifests
+      - name: "Stage 3 - Step 11: Deploy Kubernetes Microservice (Port 8080)"
+        env:
+          REPO: ${{ steps.repo.outputs.repo }}
+        run: bash scripts/cd-helper.sh k8s-deploy
+
+      # =====================================================================
+      # STAGE 4: Kubernetes Infrastructure Telemetry & Web Dashboard (Port 46723)
+      # Meaning: Demonstrates cluster observability and infrastructure monitoring 
+      # by deploying the official Kubernetes Web UI Dashboard with 1-click Skip authentication.
+      # =====================================================================
+
+      # Step 12: Deploy Kubernetes Web UI Dashboard with 1-click Skip login and cluster-admin rights
+      - name: "Stage 4 - Step 12: Deploy Kubernetes Web UI Dashboard (Port 46723)"
+        run: bash scripts/cd-helper.sh k8s-dashboard
+
+      # =====================================================================
+      # STAGE 5: Live Classroom Demo Endpoints & Keep-Alive Tunnels
+      # Meaning: Establishes public HTTPS Cloudflare Tunnels for Stage 1, Stage 2,
+      # Stage 3, and Stage 4 so students can interact with all live endpoints
+      # simultaneously during class.
+      # =====================================================================
+
+      # Step 13: Launch Cloudflare Tunnels for Ports 3000 (Docker App), 9000 (Docker Dashboard), 8080 (K8s App), and 46723 (K8s Dashboard)
+      - name: "Stage 5 - Step 13: Establish Live Cloudflare Tunnels for Presentation"
+        run: bash scripts/cd-helper.sh tunnels-up
+
+      # Step 14: Launch Interactive Runner Bash Web Terminal (ttyd + Cloudflare Tunnel) for live Docker & Kubectl CLI exploration
+      - name: "Stage 5 - Step 14: Launch Interactive Runner Bash Web Terminal"
+        if: ${{ inputs.enable_terminal == true || inputs.enable_terminal == 'true' }}
+        run: bash scripts/cd-helper.sh terminal-up
+
+      # Step 15: Record permanent deployment artifacts (GitHub Pages & GHCR) in the post-run Summary tab
+      - name: "Stage 5 - Step 15: Record Permanent Deployment Summary"
+        env:
+          REPO: ${{ steps.repo.outputs.repo }}
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: bash scripts/cd-helper.sh summary
+
+      # Step 16: Display all live demo endpoints directly on screen and keep runner alive until 'stop-demo' or timer expiry
+      - name: "Stage 5 - Step 16: Live Demo Endpoints & Keep-Alive"
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+          DEMO_DURATION: ${{ inputs.demo_duration }}
+        run: bash scripts/cd-helper.sh keep-alive

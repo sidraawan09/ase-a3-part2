@@ -1,0 +1,22 @@
+{
+  "name": "ceme-dc-se-ci-cd-k8s-demo",
+  "version": "1.0.0",
+  "description": "Docker and Kubernetes Web Calculator with Live Cluster Dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "lint": "node --check src/*.js test/*.js server.js"
+  },
+  "keywords": [
+    "docker",
+    "kubernetes",
+    "ci-cd",
+    "k8s-dashboard"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

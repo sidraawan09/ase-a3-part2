@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CI_CD_K8s_Demo - Web Calculator & Live K8s Cluster Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="logo-container">
+        <span class="logo-icon" id="logo-icon">☸️</span>
+        <div>
+          <h1 id="app-title">Web Calculator</h1>
+          <p class="subtitle" id="app-subtitle"><span id="target-stage-tag">Stage 0 - Stage 5</span> • <span id="target-env-tag">Detecting Deployment Target...</span></p>
+        </div>
+      </div>
+      <div class="status-badge" id="deploy-target-badge">
+        <span class="pulse-dot"></span>
+        <span id="pipeline-status">Detecting Target...</span>
+      </div>
+    </header>
+
+    <div class="live-event-banner" id="live-event-banner">
+      <span class="event-sparkle" id="banner-icon">🚀</span>
+      <span id="banner-text">Target: <code>Detecting Environment...</code></span>
+    </div>
+
+    <main class="main-content">
+      <!-- Calculator Card -->
+      <section class="card calculator-card">
+        <h2>Interactive Math Utility Engine</h2>
+        <p class="card-desc" id="calc-card-desc">Calculations executed via Node.js Express Engine</p>
+        
+        <div class="input-group">
+          <div class="field">
+            <label for="numA">First Operand (A)</label>
+            <input type="number" id="numA" value="12" placeholder="e.g. 12">
+          </div>
+          <div class="field">
+            <label for="numB">Second Operand (B)</label>
+            <input type="number" id="numB" value="4" placeholder="e.g. 4">
+          </div>
+        </div>
+
+        <div class="button-grid">
+          <button class="btn btn-op" data-op="add">Add (+)</button>
+          <button class="btn btn-op" data-op="subtract">Subtract (-)</button>
+          <button class="btn btn-op" data-op="multiply">Multiply (×)</button>
+          <button class="btn btn-op" data-op="divide">Divide (÷)</button>
+          <button class="btn btn-op" data-op="power">Power (^)</button>
+        </div>
+
+        <div class="result-display" id="result-box">
+          <span class="result-label">Result:</span>
+          <span class="result-value" id="result-value">16</span>
+        </div>
+      </section>
+
+      <!-- Live Deployment Environment & Cluster Telemetry Dashboard -->
+      <section class="card cluster-card">
+        <div class="cluster-card-header">
+          <h2 id="env-card-title">⚡ Live Deployment Environment Telemetry</h2>
+          <span class="badge k8s-badge" id="k8s-mode-badge">Target: Detecting...</span>
+        </div>
+        <p class="card-desc" id="env-card-desc">Real-time deployment environment classification, container state & pod metadata</p>
+
+        <!-- Pod Replicas / Container Telemetry Grid -->
+        <div class="pods-grid" id="pods-grid">
+          <div class="pod-card" id="pod-card-1" data-pod-id="pod-1">
+            <div class="pod-header">
+              <span class="pod-status-dot green" id="dot-1"></span>
+              <span class="pod-title" id="pod-name-1">Detecting Target...</span>
+            </div>
+            <div class="pod-body">
+              <p><strong>Deployment Mode:</strong> <span id="pod-node-1" class="mono">Checking...</span></p>
+              <p><strong>Endpoint / IP:</strong> <span id="pod-ip-1" class="mono">Initializing...</span></p>
+              <p><strong>Status:</strong> <span class="badge badge-success" id="pod-status-1">Active</span></p>
+            </div>
+            <div class="pod-traffic-indicator" id="pod-traffic-1">Live Endpoint</div>
+          </div>
+        </div>
+
+        <!-- Serving Pod / Environment Telemetry Banner -->
+        <div class="serving-pod-banner" id="serving-pod-banner">
+          <span class="pulse-icon" id="serving-icon">📡</span>
+          <div class="banner-text">
+            <strong>Active Target:</strong> <span id="serving-pod-name" class="highlight-pod">Detecting Runtime...</span>
+            <span class="meta-tag" id="serving-pod-details">Checking environment metadata...</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>CEME-DC-SE • Kubernetes & Docker CI/CD Microservice Demo</p>
+    </footer>
+  </div>
+
+  <script src="src/math.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

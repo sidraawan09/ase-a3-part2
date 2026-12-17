@@ -1,0 +1,54 @@
+name: Continuous Integration Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build, Test & Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout the repository code to the runner
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # Set up Node.js environment with version 24
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Install npm packages defined in package.json
+      - name: Install Dependencies
+        run: npm install
+
+      # Run syntax/formatting checks on the code
+      - name: Run Linter
+        run: npm run lint
+
+      # Run the project's native test suite
+      - name: Run Tests
+        run: npm test
+
+      # Build Docker Container Image to verify Dockerfile compilation sanity
+      - name: Build Docker Image
+        run: docker build -t ceme-calculator-demo:${{ github.sha }} .
+
+      # WHY WE RUN FOLLOWING STEP:
+      # Building an image is not enough — we must verify the container boots cleanly and serves HTTP API traffic.
+      # This step acts as a "Shift-Left" CI Quality Gate:
+      # 1. Spawns a transient background container instance on port 3000.
+      # 2. Issues an HTTP curl probe to /api/cluster/info to verify the Express server starts, binds to port 3000, and returns valid JSON telemetry.
+      # 3. Catches runtime failures (e.g. missing files, broken entrypoints, syntax crashes) BEFORE pushing to Container Registry (ghcr.io) or Kubernetes in CD.
+      # 4. Cleans up the test container to leave the runner environment 100% clean.
+      - name: Test Docker Container Startup & Telemetry Endpoint
+        run: |
+          docker run -d --name test-app -p 3000:3000 ceme-calculator-demo:${{ github.sha }}
+          sleep 3
+          curl -f http://localhost:3000/api/cluster/info || exit 1
+          docker stop test-app && docker rm test-app
